@@ -1,0 +1,96 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="display-5 fw-bold mb-4">{{ entity_display_name }} Management</h1>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Create New Sheet</h5>
+                    <p class="card-text">Create a new Google Sheet for your {{ entity_name|lower }}.</p>
+                    <form id="createSheetForm">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Create New Sheet</button>
+                    </form>
+                    <div id="createSheetStatus" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Open Existing Sheet</h5>
+                    <p class="card-text">Enter your Google Sheet URL to open it.</p>
+                    <form method="post" action="{% url 'open_sheet' %}">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <input type="url" class="form-control" name="sheet_url" placeholder="Enter Google Sheet URL" required>
+                        </div>
+                        <button type="submit" class="btn btn-success">Open Sheet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if sheet_id %}
+    <div class="mt-4">
+        <div class="alert alert-info">
+            <p>Your Sheet ID: {{ sheet_id }}</p>
+            <p>Web App URL: {{ web_app_url }}</p>
+        </div>
+        <iframe src="{{ web_app_url }}" width="100%" height="600" style="border:1px solid #ccc;"></iframe>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+const csrfToken = getCookie('csrftoken');
+const createSheetForm = document.getElementById('createSheetForm');
+const createSheetStatusDiv = document.getElementById('createSheetStatus');
+
+createSheetForm.addEventListener('submit', function(event) {
+    event.preventDefault();
+    createSheetStatusDiv.innerHTML = '<div class="alert alert-info">Creating sheet...</div>';
+
+    fetch("{% url create_sheet_url_name %}", {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            createSheetStatusDiv.innerHTML = '';
+            alert('Sheet created successfully! Opening new sheet.');
+            window.location.href = data.spreadsheet_url;
+        } else {
+            createSheetStatusDiv.innerHTML = `<div class="alert alert-danger">Error: ${data.error}</div>`;
+        }
+    })
+    .catch(err => {
+        createSheetStatusDiv.innerHTML = `<div class="alert alert-danger">Failed: ${err}</div>`;
+    });
+});
+</script>
+{% endblock %}

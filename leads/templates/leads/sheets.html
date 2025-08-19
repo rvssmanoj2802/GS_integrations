@@ -1,0 +1,221 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="container mt-5">
+    <h2>Google Sheets Integration</h2>
+    
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Create New Sheet</h5>
+                    <p class="card-text">Create a new Google Sheet for your leads.</p>
+                    <form id="createSheetForm">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-primary">Create New Sheet</button>
+                    </form>
+                    <div id="createSheetStatus" class="mt-2"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Open Existing Sheet</h5>
+                    <p class="card-text">Enter your Google Sheet URL to open it.</p>
+                    <form method="post" action="{% url 'open_sheet' %}">
+                        {% csrf_token %}
+                        <div class="form-group">
+                            <input type="url" class="form-control" name="sheet_url" placeholder="Enter Google Sheet URL" required>
+                        </div>
+                        <button type="submit" class="btn btn-success">Open Sheet</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if sheet_id %}
+    <div class="mt-4">
+        <div class="alert alert-info">
+            <p>Your Sheet ID: {{ sheet_id }}</p>
+            <p>Web App URL: {{ web_app_url }}</p>
+        </div>
+        
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Sync Options</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <button id="syncToSheet" class="btn btn-primary">Sync to Sheet</button>
+                        <p class="text-muted">Push changes from Likwid.AI to Google Sheet</p>
+                    </div>
+                    <div class="col-md-6">
+                        <button id="syncFromSheet" class="btn btn-success">Sync from Sheet</button>
+                        <p class="text-muted">Pull changes from Google Sheet to Likwid.AI</p>
+                    </div>
+                    <div class="col-md-6 mt-3">
+                        <button id="updateToDatabase" class="btn btn-info" title="Update to database">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M21 10H3C2.44772 10 2 10.4477 2 11V18C2 18.5523 2.44772 19 3 19H21C21.5523 19 22 18.5523 22 18V11C22 10.4477 21.5523 10 21 10Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M21 10C21 9.44772 21.4477 9 22 9L22 6C22 5.44772 21.5523 5 21 5H3C2.44772 5 2 5.44772 2 6V9C2 9.44772 2.44772 10 3 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M12 14V18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                                <path d="M10 16H14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            Update Database
+                        </button>
+                        <p class="text-muted">Manually update the database with changes from the current sheet.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <iframe src="{{ web_app_url }}" width="100%" height="600" style="border:1px solid #ccc;"></iframe>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+const csrfToken = getCookie('csrftoken');
+
+const createSheetForm = document.getElementById('createSheetForm');
+const createSheetStatusDiv = document.getElementById('createSheetStatus');
+
+createSheetForm.addEventListener('submit', function(event) {
+    event.preventDefault();
+    
+    createSheetStatusDiv.innerHTML = '<div class="alert alert-info">Creating sheet...</div>';
+    
+    fetch('{% url "api_create_sheet" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrfToken,
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(errorData => {
+                throw new Error(errorData.message || `API error: ${response.status} ${response.statusText}`);
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            createSheetStatusDiv.innerHTML = '';
+            alert('Sheet created successfully! Opening new sheet.');
+            window.location.href = data.spreadsheet_url;
+        } else {
+            createSheetStatusDiv.innerHTML = `<div class="alert alert-danger">Error creating sheet: ${data.error}</div>`;
+            alert('Error creating sheet: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Fetch error:', error);
+        createSheetStatusDiv.innerHTML = `<div class="alert alert-danger">Failed to create sheet: ${error.message}</div>`;
+        alert('Failed to create sheet: ' + error.message);
+    });
+});
+
+{% if sheet_id %}
+document.getElementById('syncToSheet').addEventListener('click', function() {
+    fetch('{% url "sync_to_sheet" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: 'sheet_id={{ sheet_id }}'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert('Successfully synced to Google Sheet!');
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error);
+    });
+});
+
+document.getElementById('syncFromSheet').addEventListener('click', function() {
+    fetch('{% url "sync_from_sheet" %}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-CSRFToken': '{{ csrf_token }}'
+        },
+        body: 'sheet_id={{ sheet_id }}'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success') {
+            alert('Successfully synced from Google Sheet!');
+        } else {
+            alert('Error: ' + data.message);
+        }
+    })
+    .catch(error => {
+        alert('Error: ' + error);
+    });
+});
+
+document.getElementById('updateToDatabase').addEventListener('click', function() {
+    const webAppUrl = `{{ web_app_url }}`;
+    
+    if (!webAppUrl) {
+        alert('Google Apps Script Web App URL is not set.');
+        return;
+    }
+
+    alert('Updating database from sheet...');
+    
+    fetch(webAppUrl, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ action: 'commit_changes_to_likwid' })
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.json().then(errorData => {
+                throw new Error(errorData.message || `Apps Script error: ${response.status} ${response.statusText}`);
+            });
+        }
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            alert('Database updated successfully from Google Sheet!');
+        } else {
+            alert('Error updating database from Google Sheet: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Fetch error for Apps Script:', error);
+        alert('Failed to update database from Google Sheet: ' + error.message);
+    });
+});
+{% endif %}
+</script>
+{% endblock %} 

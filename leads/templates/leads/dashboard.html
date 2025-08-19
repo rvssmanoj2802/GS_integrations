@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="container py-5">
+    <h1 class="display-5 fw-bold text-center mb-5">Google Sheets Management Likwid.AI</h1>
+    <div class="row row-cols-1 row-cols-md-3 g-4">
+        {% for t in tables %}
+        <div class="col">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body d-flex flex-column justify-content-between">
+                    <h5 class="card-title text-center">{{ t.name }}</h5>
+                    <div class="d-grid gap-2 mt-3">
+                        <a href="{% url 'entity_sheets' t.slug %}" class="btn btn-primary">Open {{ t.name }} Management</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+<style>
+    /* subtle card hover */
+    .card:hover {
+        transform: translateY(-5px);
+        transition: transform 0.2s ease-in-out;
+    }
+    .card-title {
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
