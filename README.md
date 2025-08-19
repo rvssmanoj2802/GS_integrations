@@ -90,19 +90,70 @@ DATABASES = {
 
 **Before running the application, you need:**
 
-### 1. **Google Service Account Credentials**
-- Go to [Google Cloud Console](https://console.cloud.google.com/)
-- Create a new project or select existing
-- Enable **Google Sheets API** and **Google Drive API**
-- Create a **Service Account** 
-- Download the JSON credentials file
-- **Rename to `credentials.json`** and place in root folder
-- **⚠️ NEVER commit this file to Git!**
+🔑 How to Get Google Service Account Credentials (credentials.json)
+## Step 1: Create Google Cloud Project
+Go to Google Cloud Console: https://console.cloud.google.com/
 
-### 2. **Share Sheets with Service Account**
-- Copy the `client_email` from your `credentials.json`
-- Share each Google Sheet with this email address as **Editor**
-- This allows your app to read/write the sheets
+Create New Project:
+
+Click the project dropdown at top
+
+Click "New Project"
+
+Enter project name: "Likwid-AI-Sheets" (or any name)
+
+Click "CREATE"
+
+Select your new project from the dropdown
+
+## Step 2: Enable Required APIs
+Go to APIs & Services > Library
+
+Enable Google Sheets API:
+
+Search for "Google Sheets API"
+
+Click on it and click "ENABLE"
+
+Enable Google Drive API (also needed):
+
+Search for "Google Drive API"
+
+Click on it and click "ENABLE"
+
+## Step 3: Create Service Account
+Go to APIs & Services > Credentials
+
+Click "Create Credentials" > "Service account"
+
+Fill out Service Account details:
+
+Service account name: likwid-sheets-service
+
+Service account ID: (auto-filled) likwid-sheets-service
+
+Description: Service account for Likwid AI Google Sheets integration
+
+Click "CREATE AND CONTINUE"
+
+Skip role assignment (click "CONTINUE")
+
+Skip user access (click "DONE")
+
+## Step 4: Generate JSON Key File
+Find your service account in the list
+
+Click on the service account email
+
+Go to the "KEYS" tab
+
+Click "ADD KEY" > "Create new key"
+
+Select "JSON" format (should be default)
+
+Click "CREATE"
+
+📁 File downloads automatically - this is your credentials.json!
 
 example file of credentials.json
 {
